@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chatgpt.memory.mapper.SessionKnowledgeDecisionMapper">
+
+    <resultMap id="BaseResultMap" type="com.chatgpt.memory.model.entity.SessionKnowledgeDecisionDO">
+        <id     property="id"                   column="id" />
+        <result property="sessionId"            column="session_id" />
+        <result property="parentConversationId" column="parent_conversation_id" />
+        <result property="category"             column="category" />
+        <result property="subCategory"          column="sub_category" />
+        <result property="tags"                 column="tags" />
+        <result property="categoryConfidence"   column="category_confidence" />
+        <result property="categoryReason"       column="category_reason" />
+        <result property="shouldStore"          column="should_store" />
+        <result property="valueScore"           column="value_score" />
+        <result property="valueDimensions"      column="value_dimensions" />
+        <result property="valueReason"          column="value_reason" />
+        <result property="embeddingStatus"      column="embedding_status" />
+        <result property="vectorId"             column="vector_id" />
+        <result property="judgeModel"           column="judge_model" />
+        <result property="processStatus"        column="process_status" />
+        <result property="status"               column="status" />
+        <result property="createTime"           column="create_time" />
+        <result property="updateTime"           column="update_time" />
+    </resultMap>
+
+    <!-- 插入或更新单条判定记录：命中 uk_session_id 则更新，保证遍历重跑幂等 -->
+    <insert id="upsert" parameterType="com.chatgpt.memory.model.entity.SessionKnowledgeDecisionDO">
+        INSERT INTO `session_knowledge_decision` (
+            `session_id`, `parent_conversation_id`,
+            `category`, `sub_category`, `tags`, `category_confidence`, `category_reason`,
+            `should_store`, `value_score`, `value_dimensions`, `value_reason`,
+            `embedding_status`, `vector_id`,
+            `judge_model`, `process_status`, `status`
+        ) VALUES (
+            #{sessionId}, #{parentConversationId},
+            #{category}, #{subCategory}, #{tags}, #{categoryConfidence}, #{categoryReason},
+            #{shouldStore}, #{valueScore}, #{valueDimensions}, #{valueReason},
+            #{embeddingStatus, jdbcType=VARCHAR}, #{vectorId, jdbcType=VARCHAR},
+            #{judgeModel, jdbcType=VARCHAR}, #{processStatus}, #{status}
+        )
+        ON DUPLICATE KEY UPDATE
+            `parent_conversation_id` = VALUES(`parent_conversation_id`),
+            `category`               = VALUES(`category`),
+            `sub_category`           = VALUES(`sub_category`),
+            `tags`                   = VALUES(`tags`),
+            `category_confidence`    = VALUES(`category_confidence`),
+            `category_reason`        = VALUES(`category_reason`),
+            `should_store`           = VALUES(`should_store`),
+            `value_score`            = VALUES(`value_score`),
+            `value_dimensions`       = VALUES(`value_dimensions`),
+            `value_reason`           = VALUES(`value_reason`),
+            `embedding_status`       = VALUES(`embedding_status`),
+            `vector_id`              = VALUES(`vector_id`),
+            `judge_model`            = VALUES(`judge_model`),
+            `process_status`         = VALUES(`process_status`),
+            `status`                 = VALUES(`status`);
+    </insert>
+
+    <select id="selectBySessionId" resultMap="BaseResultMap">
+        SELECT * FROM `session_knowledge_decision` WHERE `session_id` = #{sessionId} LIMIT 1;
+    </select>
+
+    <!-- 查询 chat_session 全部 session_id，按 id 升序，供遍历流水线与键集分页使用 -->
+    <select id="selectAllChatSessionIds" resultType="java.lang.String">
+        SELECT `session_id` FROM `chat_session` ORDER BY `id` ASC;
+    </select>
+
+    <!-- 已判定的 session_id，作为断点续跑进度账本 -->
+    <select id="selectJudgedSessionIds" resultType="java.lang.String">
+        SELECT `session_id` FROM `session_knowledge_decision`;
+    </select>
+
+    <select id="countChatSession" resultType="long">
+        SELECT COUNT(1) FROM `chat_session`;
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(1) FROM `session_knowledge_decision`;
+    </select>
+
+</mapper>
