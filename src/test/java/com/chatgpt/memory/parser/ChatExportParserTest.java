@@ -96,6 +96,22 @@ class ChatExportParserTest {
     }
 
     @Test
+    @DisplayName("兼容仅在消息 metadata.attachments 中保存图片指针的导出格式")
+    void testExtractTextContent_MetadataAttachment() {
+        final RawConversationDto rawConv = new RawConversationDto();
+        rawConv.setCurrentNode("node_user");
+        final RawMessageDto message = createMessage("m_image", "user", "图片说明", 1700000000.0);
+        message.setMetadata(Map.of("attachments", List.of(Map.of("id", "file_abc123"))));
+        final Map<String, RawNodeDto> mapping = new HashMap<>();
+        mapping.put("client-created-root", createNode("client-created-root", null, List.of("node_user"), null));
+        mapping.put("node_user", createNode("node_user", "client-created-root", List.of(), message));
+        rawConv.setMapping(mapping);
+
+        assertThat(parser.extractMainlineMessages(rawConv).get(0).getContent())
+                .contains("图片说明", "/chat-assets/file_abc123");
+    }
+
+    @Test
     @DisplayName("回归测试 2：验证多级时间戳降级阶梯（Msg Time -> Conv Time -> Prev Msg Time -> Instant.now()）")
     void testExtractMainlineMessages_MultiLevelTimestampFallback() {
         // Conversation 时间戳为 1600000000

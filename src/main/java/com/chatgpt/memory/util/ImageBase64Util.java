@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 @Slf4j
 public final class ImageBase64Util {
 
-    private static final String EXPORT_DIR_PATH = "e:/data/chatGPT_back/chatGPT导出20251214";
+    private static final String DEFAULT_EXPORT_DIR_PATH = "e:/data/chatGPT_back/chatGPT导出20251214";
 
     /**
      * 匹配 Markdown 图片语法或 URL 路径，例如：
@@ -45,14 +45,18 @@ public final class ImageBase64Util {
      * @return Base64 DataURI 字符串列表
      */
     public static List<String> extractBase64Images(final String... texts) {
+        return extractBase64ImagesFromDirectory(DEFAULT_EXPORT_DIR_PATH, texts);
+    }
+
+    public static List<String> extractBase64ImagesFromDirectory(final String exportDirPath, final String... texts) {
         final List<String> dataUris = new ArrayList<>();
         if (texts == null || texts.length == 0) {
             return dataUris;
         }
 
-        final File exportDir = new File(EXPORT_DIR_PATH);
+        final File exportDir = new File(exportDirPath);
         if (!exportDir.exists() || !exportDir.isDirectory()) {
-            log.warn("[ImageBase64Util] 导出数据源根目录不存在: {}", EXPORT_DIR_PATH);
+            log.warn("[ImageBase64Util] 导出数据源根目录不存在: {}", exportDirPath);
             return dataUris;
         }
 

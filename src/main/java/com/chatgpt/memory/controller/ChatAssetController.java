@@ -2,6 +2,7 @@ package com.chatgpt.memory.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -24,9 +25,12 @@ import java.nio.file.Files;
 @RestController
 public class ChatAssetController {
 
-    private static final String EXPORT_DIR_PATH = "e:/data/chatGPT_back/chatGPT导出20251214";
-    private final File exportDir = new File(EXPORT_DIR_PATH);
+    private final File exportDir;
     private final java.util.Map<String, File> assetCache = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public ChatAssetController(@Value("${chat.export-dir}") final String exportDirPath) {
+        this.exportDir = new File(exportDirPath);
+    }
 
     @GetMapping("/chat-assets/**")
     public ResponseEntity<Resource> serveAsset(HttpServletRequest request) {

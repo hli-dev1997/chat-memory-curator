@@ -1,10 +1,12 @@
 package com.chatgpt.memory.mapper;
 
+import com.chatgpt.memory.model.dto.KnowledgeDecisionSummaryDTO;
 import com.chatgpt.memory.model.entity.SessionKnowledgeDecisionDO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 类说明 / Class Description:
@@ -65,4 +67,54 @@ public interface SessionKnowledgeDecisionMapper {
      * @return 总条数
      */
     long count();
+
+    /**
+     * 分页条件查询知识判定列表摘要（关联 chat_session 获取标题与消息数）
+     *
+     * @param category      一级类别编码（可选）
+     * @param shouldStore   是否入库 1/0（可选）
+     * @param processStatus 处理状态（可选）
+     * @param keyword       标题或 sessionId 关键词（可选）
+     * @param sortBy        排序字段（score_desc / score_asc / time_desc / id_asc）
+     * @param offset        分页偏移量
+     * @param limit         每页条数
+     * @return 判定摘要列表
+     */
+    List<KnowledgeDecisionSummaryDTO> selectDecisionPage(
+            @Param("category") String category,
+            @Param("shouldStore") Integer shouldStore,
+            @Param("processStatus") String processStatus,
+            @Param("keyword") String keyword,
+            @Param("sortBy") String sortBy,
+            @Param("offset") int offset,
+            @Param("limit") int limit);
+
+    /**
+     * 统计符合条件的判定记录总数
+     *
+     * @param category      一级类别编码（可选）
+     * @param shouldStore   是否入库 1/0（可选）
+     * @param processStatus 处理状态（可选）
+     * @param keyword       标题或 sessionId 关键词（可选）
+     * @return 总记录数
+     */
+    long countDecisionPage(
+            @Param("category") String category,
+            @Param("shouldStore") Integer shouldStore,
+            @Param("processStatus") String processStatus,
+            @Param("keyword") String keyword);
+
+    /**
+     * 查询知识判定总体统计信息（有效记录数、建议入库数、不入库数、平均分）
+     *
+     * @return 统计指标 Map
+     */
+    Map<String, Object> selectStatsSummary();
+
+    /**
+     * 查询各一级类别的数量分布
+     *
+     * @return 类别统计列表
+     */
+    List<Map<String, Object>> selectCategoryStats();
 }

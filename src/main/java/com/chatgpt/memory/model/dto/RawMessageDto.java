@@ -8,6 +8,7 @@ import lombok.Setter;
 import lombok.ToString;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 类说明 / Class Description:
@@ -42,6 +43,9 @@ public class RawMessageDto {
 
     @Schema(description = "消息正文内容容器")
     private ContentDto content;
+
+    /** 消息元数据，部分导出版本只在 attachments 中保存图片指针。 */
+    private Map<String, Object> metadata;
 
     @Schema(description = "消息创建时间戳（单位：秒）", example = "1765644057.564")
     @JsonProperty("create_time")

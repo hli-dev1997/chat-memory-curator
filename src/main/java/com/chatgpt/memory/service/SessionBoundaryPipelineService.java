@@ -79,6 +79,9 @@ public class SessionBoundaryPipelineService {
     private final ObjectMapper objectMapper;
 
     /** L1 强相关判定高门限（>= 0.82 判为 GREEN_MERGE） */
+    @Value("${chat.export-dir}")
+    private String exportDirPath;
+
     @Value("${chat.segmentation.l1-high-threshold:0.82}")
     private double highThreshold;
 
@@ -423,8 +426,8 @@ public class SessionBoundaryPipelineService {
                                 final LlmModelEnum customTextModel,
                                 final LlmModelEnum customMultimodalModel) {
         final boolean isHasAttachment = Integer.valueOf(1).equals(pairDO.getHasAttachment());
-        final List<String> imagesA = isHasAttachment ? ImageBase64Util.extractBase64Images(pairDO.getMessageAText()) : Collections.emptyList();
-        final List<String> imagesB = isHasAttachment ? ImageBase64Util.extractBase64Images(pairDO.getMessageBText()) : Collections.emptyList();
+        final List<String> imagesA = isHasAttachment ? ImageBase64Util.extractBase64ImagesFromDirectory(exportDirPath, pairDO.getMessageAText()) : Collections.emptyList();
+        final List<String> imagesB = isHasAttachment ? ImageBase64Util.extractBase64ImagesFromDirectory(exportDirPath, pairDO.getMessageBText()) : Collections.emptyList();
         final boolean isMultimodal = isHasAttachment && (!imagesA.isEmpty() || !imagesB.isEmpty());
 
         final PromptTemplateEnum template = isMultimodal

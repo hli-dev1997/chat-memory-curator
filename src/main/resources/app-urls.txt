@@ -1,5 +1,8 @@
 # 项目启动后可访问页面地址清单（每次应用启动时自动刷新）
-# 最后刷新时间: 2026-12-05 14:53:00
+# 最后刷新时间: 2026-12-05 17:10:01
+
+# 记忆价值与分类判定审计工作台
+http://localhost:520/knowledge-decision-visualizer.html
 
 # L2 大模型精排裁决审计工作台 - 护眼视角
 http://localhost:520/l2-audit-visualizer.html

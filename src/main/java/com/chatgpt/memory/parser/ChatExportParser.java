@@ -228,7 +228,7 @@ public class ChatExportParser {
             }
 
             // 提纯文本内容
-            final String textContent = extractTextContent(rawMsg.getContent());
+            final String textContent = extractTextContent(rawMsg);
             if (textContent == null || textContent.isBlank()) {
                 continue;
             }
@@ -312,9 +312,10 @@ public class ChatExportParser {
      * @param contentDto 原始 ContentDto 对象
      * @return 拼接好的纯文本，为空时返回 null
      */
-    private String extractTextContent(final RawMessageDto.ContentDto contentDto) {
+    private String extractTextContent(final RawMessageDto message) {
+        final RawMessageDto.ContentDto contentDto = message == null ? null : message.getContent();
         if (contentDto == null || contentDto.getParts() == null || contentDto.getParts().isEmpty()) {
-            return null;
+            return extractAttachmentText(message, null);
         }
 
         final StringBuilder textBuilder = new StringBuilder();
@@ -350,7 +351,36 @@ public class ChatExportParser {
                 }
             }
         }
-        return textBuilder.toString();
+        return extractAttachmentText(message, textBuilder);
+    }
+
+    private String extractAttachmentText(final RawMessageDto message, final StringBuilder textBuilder) {
+        if (message == null || message.getMetadata() == null) {
+            return textBuilder == null ? null : textBuilder.toString();
+        }
+        final Object attachments = message.getMetadata().get("attachments");
+        if (attachments instanceof List<?> items) {
+            for (final Object item : items) {
+                if (!(item instanceof Map<?, ?> attachment)) {
+                    continue;
+                }
+                final Object id = attachment.get("id");
+                if (!(id instanceof String fileId) || fileId.isBlank()) {
+                    continue;
+                }
+                if (textBuilder != null && textBuilder.indexOf(fileId) >= 0) {
+                    continue;
+                }
+                if (textBuilder != null && !textBuilder.isEmpty()) {
+                    textBuilder.append("\n");
+                }
+                if (textBuilder == null) {
+                    return "![图片](" + formatAssetUrl(fileId) + ")";
+                }
+                textBuilder.append("![图片](").append(formatAssetUrl(fileId)).append(")");
+            }
+        }
+        return textBuilder == null || textBuilder.isEmpty() ? null : textBuilder.toString();
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.chatgpt.memory.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -19,11 +20,21 @@ public class WebConfig implements WebMvcConfigurer {
     /**
      * 导出物理资产本地基准路径
      */
-    private static final String REAL_DATA_ASSETS_DIR = "file:e:/data/chatGPT_back/chatGPT导出20251214/";
+    private final String realDataAssetsDir;
+
+    public WebConfig(@Value("${chat.export-dir}") final String exportDir) {
+        this.realDataAssetsDir = toResourceLocation(exportDir);
+    }
 
     @Override
     public void addResourceHandlers(final ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/chat-assets/**")
-                .addResourceLocations(REAL_DATA_ASSETS_DIR);
+                .addResourceLocations(realDataAssetsDir);
+    }
+
+    private static String toResourceLocation(final String exportDir) {
+        final String normalized = exportDir.replace('\\', '/');
+        final String prefixed = normalized.startsWith("file:") ? normalized : "file:" + normalized;
+        return prefixed.endsWith("/") ? prefixed : prefixed + "/";
     }
 }

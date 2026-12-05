@@ -77,7 +77,114 @@
     </select>
 
     <select id="count" resultType="long">
-        SELECT COUNT(1) FROM `session_knowledge_decision`;
+        SELECT COUNT(*) FROM `session_knowledge_decision`;
+    </select>
+
+    <resultMap id="SummaryResultMap" type="com.chatgpt.memory.model.dto.KnowledgeDecisionSummaryDTO">
+        <id     property="id"                   column="id" />
+        <result property="sessionId"            column="session_id" />
+        <result property="parentConversationId" column="parent_conversation_id" />
+        <result property="title"                column="title" />
+        <result property="source"               column="source" />
+        <result property="platform"             column="platform" />
+        <result property="messageCount"         column="message_count" />
+        <result property="startTime"            column="start_time" />
+        <result property="endTime"              column="end_time" />
+        <result property="category"             column="category" />
+        <result property="subCategory"          column="sub_category" />
+        <result property="tags"                 column="tags" />
+        <result property="categoryConfidence"   column="category_confidence" />
+        <result property="shouldStore"          column="should_store" />
+        <result property="valueScore"           column="value_score" />
+        <result property="embeddingStatus"      column="embedding_status" />
+        <result property="judgeModel"           column="judge_model" />
+        <result property="processStatus"        column="process_status" />
+        <result property="updateTime"           column="update_time" />
+    </resultMap>
+
+    <sql id="DecisionPageWhere">
+        WHERE d.`status` = 1
+        <if test="category != null and category != ''">
+            AND d.`category` = #{category}
+        </if>
+        <if test="shouldStore != null">
+            AND d.`should_store` = #{shouldStore}
+        </if>
+        <if test="processStatus != null and processStatus != ''">
+            AND d.`process_status` = #{processStatus}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (s.`title` LIKE CONCAT('%', #{keyword}, '%')
+                 OR d.`session_id` LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <select id="selectDecisionPage" resultMap="SummaryResultMap">
+        SELECT
+            d.`id`,
+            d.`session_id`,
+            d.`parent_conversation_id`,
+            s.`title`,
+            s.`source`,
+            s.`platform`,
+            s.`message_count`,
+            s.`start_time`,
+            s.`end_time`,
+            d.`category`,
+            d.`sub_category`,
+            d.`tags`,
+            d.`category_confidence`,
+            d.`should_store`,
+            d.`value_score`,
+            d.`embedding_status`,
+            d.`judge_model`,
+            d.`process_status`,
+            d.`update_time`
+        FROM `session_knowledge_decision` d
+        LEFT JOIN `chat_session` s ON d.`session_id` = s.`session_id`
+        <include refid="DecisionPageWhere" />
+        <choose>
+            <when test="sortBy == 'score_desc'">
+                ORDER BY d.`value_score` DESC, d.`id` DESC
+            </when>
+            <when test="sortBy == 'score_asc'">
+                ORDER BY d.`value_score` ASC, d.`id` ASC
+            </when>
+            <when test="sortBy == 'time_desc'">
+                ORDER BY s.`start_time` DESC, d.`id` DESC
+            </when>
+            <otherwise>
+                ORDER BY d.`id` ASC
+            </otherwise>
+        </choose>
+        LIMIT #{offset}, #{limit};
+    </select>
+
+    <select id="countDecisionPage" resultType="long">
+        SELECT COUNT(*)
+        FROM `session_knowledge_decision` d
+        LEFT JOIN `chat_session` s ON d.`session_id` = s.`session_id`
+        <include refid="DecisionPageWhere" />;
+    </select>
+
+    <select id="selectStatsSummary" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS judgedCount,
+            COALESCE(SUM(CASE WHEN `should_store` = 1 THEN 1 ELSE 0 END), 0) AS storeCount,
+            COALESCE(SUM(CASE WHEN `should_store` = 0 THEN 1 ELSE 0 END), 0) AS skipCount,
+            COALESCE(ROUND(AVG(`value_score`), 1), 0) AS avgScore
+        FROM `session_knowledge_decision`
+        WHERE `status` = 1;
+    </select>
+
+    <select id="selectCategoryStats" resultType="java.util.HashMap">
+        SELECT
+            `category` AS category,
+            COUNT(*) AS cnt
+        FROM `session_knowledge_decision`
+        WHERE `status` = 1
+        GROUP BY `category`
+        ORDER BY cnt DESC;
     </select>
 
 </mapper>

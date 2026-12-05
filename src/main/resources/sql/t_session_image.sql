@@ -1,0 +1,23 @@
+CREATE TABLE IF NOT EXISTS `t_session_image` (
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
+    `session_id` VARCHAR(128) NOT NULL COMMENT '所属 chat_session.session_id',
+    `source_type` TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '来源类型：0 CHATGPT，1 CLAUDE，2 GEMINI，3 KIMI',
+    `client_type` TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '使用渠道：0 WEB网页，1 IDE_AGENT，2 APP，3 API',
+    `image_id` VARCHAR(255) NOT NULL COMMENT '来源平台图片 ID，如 file_xxx',
+    `source_image_uri` VARCHAR(1024) NULL COMMENT '导出数据中的原始图片地址，如 sediment://file_xxx',
+    `local_file_path` VARCHAR(1024) NULL COMMENT '本机磁盘绝对路径',
+    `local_http_url` VARCHAR(1024) NULL COMMENT '当前项目运行后提供的本地 HTTP 图片地址',
+    `remote_http_url` VARCHAR(1024) NULL COMMENT '远程对象存储提供的 HTTP/HTTPS 图片地址',
+    `upload_status` TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '上传状态：0仅本地，1上传中，2已上传，3失败',
+    `last_error` VARCHAR(2000) NULL COMMENT '最近一次上传失败原因',
+    `status` TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '数据状态：1有效，0无效',
+    `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_session_source_image` (`session_id`, `source_type`, `image_id`),
+    KEY `idx_session_id` (`session_id`),
+    KEY `idx_upload_status` (`upload_status`),
+    CONSTRAINT `ck_t_session_image_source_type` CHECK (`source_type` IN (0, 1, 2, 3)),
+    CONSTRAINT `ck_t_session_image_client_type` CHECK (`client_type` IN (0, 1, 2, 3)),
+    CONSTRAINT `ck_t_session_image_upload_status` CHECK (`upload_status` IN (0, 1, 2, 3))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='会话图片本地文件与远程 HTTP 地址映射表';
