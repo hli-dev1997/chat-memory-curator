@@ -1160,7 +1160,10 @@
 
             let statusClass = 'status-done';
             let statusText = '已完成 (DONE)';
-            if (item.processStatus === 'NEED_MANUAL_REVIEW') {
+            if (item.l2AuditStatus === 'PASSED') {
+                statusClass = 'status-done';
+                statusText = '已认可 (PASSED)';
+            } else if (item.processStatus === 'NEED_MANUAL_REVIEW') {
                 statusClass = 'status-review';
                 statusText = '待人审 (NEED_MANUAL_REVIEW)';
             } else if (item.processStatus === 'MANUAL_OVERRIDE') {
@@ -1229,13 +1232,13 @@
                     </div>
 
                     <div class="action-buttons">
-                        <button class="btn btn-outline btn-sm" onclick="submitAudit(${item.id}, 'MANUAL_OVERRIDE', '${item.l2Verdict || 'MERGE'}')">
+                        <button class="btn btn-outline btn-sm" onclick="submitAudit(${item.id}, 'PASSED', '${item.l2Verdict || 'MERGE'}')">
                             <i class="fa-solid fa-check"></i> 认可裁决
                         </button>
-                        <button class="btn btn-warning btn-sm" onclick="submitAudit(${item.id}, 'MANUAL_OVERRIDE', 'MERGE')">
+                        <button class="btn btn-warning btn-sm" onclick="submitAudit(${item.id}, 'OVERRIDDEN', 'MERGE')">
                             <i class="fa-solid fa-code-merge"></i> 强改 MERGE
                         </button>
-                        <button class="btn btn-danger btn-sm" onclick="submitAudit(${item.id}, 'MANUAL_OVERRIDE', 'SPLIT')">
+                        <button class="btn btn-danger btn-sm" onclick="submitAudit(${item.id}, 'OVERRIDDEN', 'SPLIT')">
                             <i class="fa-solid fa-scissors"></i> 强改 SPLIT
                         </button>
                     </div>
@@ -1373,12 +1376,18 @@
 
         // 4. 人工点击审核提交
         async function submitAudit(pairId, status, verdict) {
+            const cardEl = document.getElementById(`pair-card-${pairId}`);
+            if (cardEl) {
+                cardEl.style.opacity = '0.5';
+                cardEl.style.pointerEvents = 'none';
+            }
+
             const formData = new FormData();
             formData.append('pairId', pairId);
             formData.append('stage', 'L2');
             formData.append('status', status);
             formData.append('verdict', verdict);
-            formData.append('remark', '人工复核面板在线修正');
+            formData.append('remark', status === 'PASSED' ? '人工确认认可 AI 裁决' : '人工强改裁决');
 
             try {
                 const res = await fetch('/api/v1/segmentation-visualizer/audit', {
@@ -1388,12 +1397,30 @@
                 const data = await res.json();
                 if (data.code === 200) {
                     loadStats();
-                    loadRecords();
+                    if (cardEl) {
+                        // 审核完成后立即移除当前卡片，让下一条记录顶上来，避免整表刷新后原记录继续排在首位
+                        cardEl.remove();
+                        const remaining = document.querySelectorAll('#recordsContainer .record-card').length;
+                        updatePagination(remaining);
+                        if (remaining === 0) {
+                            await loadRecords();
+                        }
+                    } else {
+                        await loadRecords();
+                    }
                 } else {
                     showCustomAlert('提交失败', data.message || '操作未成功处理', 'error');
+                    if (cardEl) {
+                        cardEl.style.opacity = '1';
+                        cardEl.style.pointerEvents = 'auto';
+                    }
                 }
             } catch (err) {
                 showCustomAlert('提交失败', '网络或服务端响应异常', 'error');
+                if (cardEl) {
+                    cardEl.style.opacity = '1';
+                    cardEl.style.pointerEvents = 'auto';
+                }
             }
         }
 

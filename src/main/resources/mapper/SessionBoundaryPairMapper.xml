@@ -157,6 +157,7 @@
         SELECT *
         FROM `session_boundary_pair`
         WHERE `process_status` != 'MANUAL_OVERRIDE'
+          AND `l2_audit_status` = 'UNCHECKED'
         <if test="l1Zone != null and l1Zone != '' and l1Zone != 'ALL'">
           AND `l1_zone` = #{l1Zone}
         </if>
@@ -213,7 +214,7 @@
             `l2_audit_time`    = CURRENT_TIMESTAMP,
             `final_decision`   = #{finalDecision},
             `manual_remark`    = #{manualRemark},
-            `process_status`   = 'MANUAL_OVERRIDE',
+            `process_status`   = CASE WHEN #{l2AuditStatus} = 'PASSED' THEN 'DONE' ELSE 'MANUAL_OVERRIDE' END,
             `update_time`      = CURRENT_TIMESTAMP
         WHERE `id` = #{id}
     </update>
@@ -260,7 +261,9 @@
                 OR `l2_reason` LIKE CONCAT('%', #{keyword}, '%')
             )
         </if>
-        ORDER BY `update_time` DESC, `id` ASC
+        ORDER BY CASE WHEN `l2_audit_status` = 'UNCHECKED' THEN 0 ELSE 1 END,
+                 `update_time` DESC,
+                 `id` ASC
         LIMIT #{limit} OFFSET #{offset}
     </select>
 

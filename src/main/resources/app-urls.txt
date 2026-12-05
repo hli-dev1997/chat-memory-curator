@@ -1,0 +1,14 @@
+# 项目启动后可访问页面地址清单（每次应用启动时自动刷新）
+# 最后刷新时间: 2026-12-05 14:53:00
+
+# L2 大模型精排裁决审计工作台 - 护眼视角
+http://localhost:520/l2-audit-visualizer.html
+
+# ChatGPT 记忆切分 BGE 向量全量单流连续极速复核工作台
+http://localhost:520/segmentation-visualizer.html
+
+# Knife4j 接口文档页面（Swagger 增强 UI）
+http://localhost:520/doc.html
+
+# Swagger UI 原生接口文档页面
+http://localhost:520/swagger-ui/index.html
