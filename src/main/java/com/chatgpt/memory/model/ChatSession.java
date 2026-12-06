@@ -26,7 +26,7 @@ import java.util.List;
  *
  * 字段说明 / Field Description:
  * - sessionId: 会话片段唯一 ID (convId-s1, convId-s2...)
- * - parentConversationId: 归属的原始 Conversation ID
+ * - parentConversationId: 所属顶层原始对话 ID（原始导出 conversation_id）
  * - userId: 用户 ID / 工号
  * - source: 数据源头 AI 模型/厂商 (CHATGPT, GEMINI, CLAUDE 等)
  * - platform: 终端/客户端平台 (WEB-网页端, IDE-编辑器插件 等)
@@ -47,7 +47,7 @@ public class ChatSession {
     @Schema(description = "会话片段唯一标识 ID（格式：convId-s1, convId-s2）", example = "693d9713-bda8-8322-be78-98dad7965585-s1")
     private String sessionId;
 
-    @Schema(description = "所属原始 Conversation 的全局唯一标识 ID，用于关联父对话", example = "693d9713-bda8-8322-be78-98dad7965585")
+    @Schema(description = "所属顶层原始对话 ID（原始导出 conversation_id）", example = "693d9713-bda8-8322-be78-98dad7965585")
     private String parentConversationId;
 
     @Schema(description = "用户 ID / 工号", example = "EMP001")

@@ -17,7 +17,7 @@ import java.util.List;
  * English: Facade service for parsing, splitting, and directly persisting ChatGPT data to MySQL in one shot.
  * <p>
  * 设计目的 / Design Purpose:
- * 中文：无需磁盘 JSON 文件中转，直接在内存中完成 87.6MB 数据提纯、4 小时 Session 切分，并直接批量插入 MySQL。
+ * 中文：无需磁盘 JSON 文件中转，直接在内存中完成 87.6MB 数据提纯、按消息时间间隔（默认 4 小时）Session 切分，并直接批量插入 MySQL。
  * English: Bypass disk JSON files, performing in-memory parsing & splitting, and directly inserting into MySQL.
  * </p>
 
@@ -29,7 +29,7 @@ import java.util.List;
 public class ChatImportFacadeService {
 
     private final ChatExportParser chatExportParser;
-    private final VectorSessionSplitter vectorSessionSplitter;
+    private final ChatSessionSplitter chatSessionSplitter;
     private final ChatSessionDatabaseService chatSessionDatabaseService;
 
     /**
@@ -56,9 +56,9 @@ public class ChatImportFacadeService {
         final List<ChatConversation> conversations = chatExportParser.parseHtmlFile(htmlFile);
         final long parseCost = System.currentTimeMillis() - startParse;
 
-        // 步骤 2：BGE 向量语义逻辑切分
+        // 步骤 2：按消息时间间隔逻辑切分（默认 4 小时，session_id 稳定，保证判定记录可关联）
         final long startSplit = System.currentTimeMillis();
-        final List<ChatSession> sessions = vectorSessionSplitter.splitConversations(conversations);
+        final List<ChatSession> sessions = chatSessionSplitter.splitConversations(conversations);
         final long splitCost = System.currentTimeMillis() - startSplit;
 
         // 步骤 3：内存数据直接批量 Upsert 落库 MySQL

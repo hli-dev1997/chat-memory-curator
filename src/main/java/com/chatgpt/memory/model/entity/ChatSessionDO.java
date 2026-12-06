@@ -25,7 +25,7 @@ import java.time.LocalDateTime;
  * - source: 数据源头 AI 模型/厂商 (CHATGPT, GEMINI, CLAUDE 等)
  * - platform: 终端/客户端平台 (WEB, IDE, APP 等)
  * - sessionId: 片段唯一标识
- * - parentConversationId: 关联父对话 ID
+ * - parentConversationId: 所属顶层原始对话 ID（原始导出 conversation_id）
  * - title: 对话标题
  * - messageCount: 消息总条数
  * - startTime: 片段起始时间
@@ -58,7 +58,7 @@ public class ChatSessionDO {
     @Schema(description = "会话片段唯一标识 (如 convId-s1)", example = "693d9713-bda8-8322-be78-98dad7965585-s1")
     private String sessionId;
 
-    @Schema(description = "所属原始对话 ID (关联父框框)", example = "693d9713-bda8-8322-be78-98dad7965585")
+    @Schema(description = "所属顶层原始对话 ID（原始导出 conversation_id）", example = "693d9713-bda8-8322-be78-98dad7965585")
     private String parentConversationId;
 
     @Schema(description = "对话标题", example = "翻译内容总结")

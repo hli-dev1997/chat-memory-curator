@@ -26,7 +26,7 @@
           `source`                 VARCHAR(32)  NOT NULL DEFAULT 'CHATGPT' COMMENT '数据源头 AI 模型/厂商 (CHATGPT, GEMINI, CLAUDE, KIMI 等)',
           `platform`               VARCHAR(32)  NOT NULL DEFAULT 'WEB' COMMENT '终端/客户端平台 (WEB-网页端, IDE-编辑器插件, APP-移动端 等)',
           `session_id`             VARCHAR(128) NOT NULL COMMENT '会话片段唯一标识 (全平台通用 UUID/ID)',
-          `parent_conversation_id` VARCHAR(128) NOT NULL COMMENT '所属原始对话 ID (关联父框框)',
+          `parent_conversation_id` VARCHAR(128) NOT NULL COMMENT '所属顶层原始对话 ID（原始导出 conversation_id）',
           `title`                  VARCHAR(255) NOT NULL DEFAULT '' COMMENT '对话标题 (方便列表检索与模糊匹配)',
           `message_count`          INT          NOT NULL DEFAULT 0 COMMENT '本片段包含的消息总条数',
           `start_time`             DATETIME     NOT NULL COMMENT '本片段起始消息发送时间',
@@ -101,6 +101,7 @@
         SELECT * FROM `chat_session` WHERE `session_id` = #{sessionId} LIMIT 1;
     </select>
 
+    <!-- 附件扫描读取已入库会话 JSON，不触发 VectorSessionSplitter。 -->
     <select id="count" resultType="long">
         SELECT COUNT(1) FROM `chat_session`;
     </select>

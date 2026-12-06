@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chatgpt.memory.mapper.SessionFileMapper">
+    <resultMap id="BaseResultMap" type="com.chatgpt.memory.model.entity.SessionFileDO">
+        <id property="id" column="id" />
+        <result property="conversationId" column="conversation_id" />
+        <result property="sourceType" column="source_type" />
+        <result property="clientType" column="client_type" />
+        <result property="attachmentType" column="attachment_type" />
+        <result property="imageId" column="image_id" />
+        <result property="sourceImageUri" column="source_image_uri" />
+        <result property="localFilePath" column="local_file_path" />
+        <result property="localHttpUrl" column="local_http_url" />
+        <result property="remoteHttpUrl" column="remote_http_url" />
+        <result property="uploadStatus" column="upload_status" />
+        <result property="lastError" column="last_error" />
+        <result property="status" column="status" />
+        <result property="createTime" column="create_time" />
+        <result property="updateTime" column="update_time" />
+    </resultMap>
+
+    <!--
+        启动扫描专用写入：
+        只补充本地附件字段，remote_http_url、upload_status、last_error 始终保留原值。
+    -->
+    <insert id="upsertLocalMetadata" parameterType="com.chatgpt.memory.model.entity.SessionFileDO">
+        INSERT INTO t_session_attachment (
+            conversation_id, source_type, client_type, attachment_type, image_id, source_image_uri,
+            local_file_path, local_http_url, upload_status, status
+        ) VALUES (
+            #{conversationId}, #{sourceType}, #{clientType}, #{attachmentType}, #{imageId}, #{sourceImageUri},
+            #{localFilePath}, #{localHttpUrl}, 0, 1
+        )
+        ON DUPLICATE KEY UPDATE
+            <trim suffixOverrides=",">
+                <if test="clientType != null">
+                    client_type = #{clientType},
+                </if>
+                <if test="attachmentType != null">
+                    attachment_type = #{attachmentType},
+                </if>
+                <if test="sourceImageUri != null and sourceImageUri != ''">
+                    source_image_uri = #{sourceImageUri},
+                </if>
+                <if test="localFilePath != null and localFilePath != ''">
+                    local_file_path = #{localFilePath},
+                </if>
+                <if test="localHttpUrl != null and localHttpUrl != ''">
+                    local_http_url = #{localHttpUrl},
+                </if>
+                remote_http_url = remote_http_url,
+                upload_status = upload_status,
+                last_error = last_error,
+                status = 1,
+                update_time = CURRENT_TIMESTAMP
+            </trim>
+    </insert>
+
+    <!-- 兼容单条人工登记接口；完整附件字段按非空值写入。 -->
+    <insert id="upsert" parameterType="com.chatgpt.memory.model.entity.SessionFileDO">
+        INSERT INTO t_session_attachment (
+            conversation_id, source_type, client_type, attachment_type, image_id, source_image_uri,
+            local_file_path, local_http_url, remote_http_url, upload_status,
+            last_error, status
+        ) VALUES (
+            #{conversationId}, #{sourceType}, #{clientType}, #{attachmentType}, #{imageId}, #{sourceImageUri},
+            #{localFilePath}, #{localHttpUrl}, #{remoteHttpUrl}, #{uploadStatus},
+            #{lastError}, #{status}
+        )
+        ON DUPLICATE KEY UPDATE
+            client_type = VALUES(client_type),
+            attachment_type = VALUES(attachment_type),
+            source_image_uri = VALUES(source_image_uri),
+            local_file_path = VALUES(local_file_path),
+            local_http_url = VALUES(local_http_url),
+            remote_http_url = COALESCE(NULLIF(VALUES(remote_http_url), ''), remote_http_url),
+            upload_status = COALESCE(VALUES(upload_status), upload_status),
+            last_error = COALESCE(NULLIF(VALUES(last_error), ''), last_error),
+            status = VALUES(status)
+    </insert>
+
+    <!-- 远程附件上传成功后，按本地绝对路径回写远程地址。 -->
+    <update id="updateRemoteByLocalPath">
+        UPDATE t_session_attachment
+        SET remote_http_url = #{remoteHttpUrl},
+            upload_status = #{uploadStatus},
+            last_error = NULL,
+            update_time = CURRENT_TIMESTAMP
+        WHERE source_type = #{sourceType}
+          AND local_file_path = #{localFilePath}
+          AND status = 1
+    </update>
+
+    <select id="selectByConversationId" resultMap="BaseResultMap">
+        SELECT * FROM t_session_attachment
+        WHERE conversation_id = #{conversationId} AND status = 1
+        ORDER BY id ASC
+    </select>
+
+    <!-- 查询全部有效附件映射，供扫描 Job 计算新增数、跳过数和远程地址保留数。 -->
+    <select id="selectAllActive" resultMap="BaseResultMap">
+        SELECT
+            id, conversation_id, source_type, client_type, attachment_type, image_id, source_image_uri,
+            local_file_path, local_http_url, remote_http_url, upload_status,
+            last_error, status, create_time, update_time
+        FROM t_session_attachment
+        WHERE status = 1
+    </select>
+</mapper>

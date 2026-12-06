@@ -934,7 +934,7 @@
         }
     }
 
-    function renderConversation(session) {
+    async function renderConversation(session) {
         const titleEl = document.getElementById('sessionTitle');
         const badgeEl = document.getElementById('sessionMsgCountBadge');
         const metaEl = document.getElementById('sessionMeta');
@@ -969,10 +969,13 @@
             return;
         }
 
+        // 按顶层 conversation_id 读取附件映射表，解析图片/音频等附件的本地/远程地址
+        const attachmentMap = await loadAttachmentMap(session.parentConversationId);
+
         bodyEl.innerHTML = messages.map((msg, i) => {
             const role = (msg.role || 'unknown').toLowerCase();
             const roleClass = role === 'user' ? 'user' : 'assistant';
-            const rawContent = msg.content || '';
+            const rawContent = rewriteAttachmentUrls(msg.content || '', attachmentMap);
             const renderedHtml = window.marked ? marked.parse(rawContent) : escapeHtml(rawContent);
             return `
                 <article class="msg-card role-${roleClass}">
@@ -985,6 +988,84 @@
             `;
         }).join('');
         bodyEl.scrollTop = 0;
+    }
+
+    /**
+     * 按顶层 conversation_id 查询附件映射表，构建 imageId -> { url, type } 的映射。
+     * 只依赖 t_session_attachment，避免直接使用 session_json 内写死的 /chat-assets/ 路径。
+     */
+    async function loadAttachmentMap(conversationId) {
+        const map = {};
+        if (!conversationId) {
+            return map;
+        }
+        try {
+            const res = await fetch(`/api/v1/session-attachments/conversation/${encodeURIComponent(conversationId)}`);
+            if (!res.ok) {
+                return map;
+            }
+            const attachments = await res.json();
+            for (const att of (attachments || [])) {
+                const url = resolveAttachmentUrl(att);
+                if (url && att.imageId) {
+                    map[att.imageId] = { url: url, type: att.attachmentType };
+                }
+            }
+        } catch (err) {
+            console.warn('加载会话附件映射失败', err);
+        }
+        return map;
+    }
+
+    /**
+     * 附件地址解析：本地文件存在时优先本地 HTTP 地址；本地缺失时回退远程对象存储地址。
+     */
+    function resolveAttachmentUrl(att) {
+        if (att.localFilePath) {
+            return att.localHttpUrl || null;
+        }
+        if (att.remoteHttpUrl) {
+            return att.remoteHttpUrl;
+        }
+        return att.localHttpUrl || null;
+    }
+
+    /**
+     * 将正文中的附件 markdown 替换为映射表解析后的地址：
+     * - 音频 (attachment_type=1) 渲染为内嵌播放器 <audio controls>；
+     * - 图片保留 markdown 图片语法，文档/其他保留链接；
+     * 兼容 sediment://file_xxx、file-service://file-xxx 等协议头。
+     */
+    function rewriteAttachmentUrls(rawContent, attachmentMap) {
+        if (!rawContent) {
+            return rawContent;
+        }
+        return rawContent.replace(/(!?)\[([^\]]*)\]\(\/chat-assets\/([^\s)"]+)\)/g,
+            (whole, bang, label, path) => {
+                const id = normalizeAssetId(path);
+                const info = attachmentMap[id];
+                const url = info && info.url ? info.url : whole;
+                if (info && info.type === 1) {
+                    return `<audio controls preload="metadata" src="${url}"></audio>`;
+                }
+                return `${bang}[${label}](${url})`;
+            }
+        );
+    }
+
+    /**
+     * 规范化附件 ID：剥离 sediment://、file-service:// 等协议头及前导斜杠。
+     */
+    function normalizeAssetId(path) {
+        let id = path;
+        const colonIndex = id.lastIndexOf(':');
+        if (colonIndex >= 0) {
+            id = id.substring(colonIndex + 1);
+        }
+        while (id.startsWith('/')) {
+            id = id.substring(1);
+        }
+        return id;
     }
 
     function renderDecision(d) {

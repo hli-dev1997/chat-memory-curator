@@ -26,6 +26,12 @@ mybatis:
 
 chat:
   export-dir: e:/data/chatGPT_back/chatGPT导出20251214
+  import-on-startup:
+    enabled: true # 原始文件导入开关：true=启动后解析、按消息时间间隔切分并写入 chat_session；执行一次后建议恢复为 false
+  attachment-scan:
+    enabled: false # 附件 Job 总开关：true=扫描并写入 t_session_attachment；false=所有流程均跳过附件处理
+    source-type: 0
+    client-type: 0
   user-id: EMP001      # 用户 ID / 工号
   source: CHATGPT      # 数据源: CHATGPT, GEMINI, CLAUDE, KIMI 等
   platform: WEB        # 终端平台: WEB (网页端), IDE (编辑器插件), APP (移动端) 等

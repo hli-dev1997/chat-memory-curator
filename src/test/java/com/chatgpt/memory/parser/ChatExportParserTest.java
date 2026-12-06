@@ -112,6 +112,49 @@ class ChatExportParserTest {
     }
 
     @Test
+    @DisplayName("音频 asset_pointer 不能被误识别为图片")
+    void testExtractTextContent_AudioAssetPointerIsNotImage() {
+        final RawConversationDto rawConv = new RawConversationDto();
+        rawConv.setCurrentNode("node_audio");
+        final RawMessageDto message = createMessage("m_audio_asset", "user", "语音内容", 1700000000.0);
+        final RawMessageDto.ContentDto content = new RawMessageDto.ContentDto();
+        content.setParts(List.of(Map.of(
+                "content_type", "audio_asset_pointer",
+                "asset_pointer", "sediment://file_audio_001",
+                "format", "wav")));
+        message.setContent(content);
+
+        final Map<String, RawNodeDto> mapping = new HashMap<>();
+        mapping.put("client-created-root", createNode("client-created-root", null, List.of("node_audio"), null));
+        mapping.put("node_audio", createNode("node_audio", "client-created-root", List.of(), message));
+        rawConv.setMapping(mapping);
+
+        assertThat(parser.extractMainlineMessages(rawConv).get(0).getContent())
+                .contains("[音频]", "/chat-assets/file_audio_001");
+    }
+
+    @Test
+    @DisplayName("文档附件应保留通用附件链接而不是图片链接")
+    void testExtractTextContent_DocumentAttachment() {
+        final RawConversationDto rawConv = new RawConversationDto();
+        rawConv.setCurrentNode("node_document");
+        final RawMessageDto message = createMessage("m_document", "user", "资料", 1700000000.0);
+        message.setMetadata(Map.of("attachments", List.of(Map.of(
+                "id", "file_document_001",
+                "name", "说明.pdf",
+                "mime_type", "application/pdf"))));
+
+        final Map<String, RawNodeDto> mapping = new HashMap<>();
+        mapping.put("client-created-root", createNode("client-created-root", null, List.of("node_document"), null));
+        mapping.put("node_document", createNode("node_document", "client-created-root", List.of(), message));
+        rawConv.setMapping(mapping);
+
+        assertThat(parser.extractMainlineMessages(rawConv).get(0).getContent())
+                .contains("[文档]", "/chat-assets/file_document_001")
+                .doesNotContain("![图片]");
+    }
+
+    @Test
     @DisplayName("回归测试 2：验证多级时间戳降级阶梯（Msg Time -> Conv Time -> Prev Msg Time -> Instant.now()）")
     void testExtractMainlineMessages_MultiLevelTimestampFallback() {
         // Conversation 时间戳为 1600000000

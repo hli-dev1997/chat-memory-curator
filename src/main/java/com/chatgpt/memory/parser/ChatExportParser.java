@@ -341,13 +341,16 @@ public class ChatExportParser {
                         textBuilder.append("\n");
                     }
                     final String url = formatAssetUrl(pointer);
-                    textBuilder.append("![图片](").append(url).append(")");
-                } else if (fileId instanceof String fid && !fid.isBlank()) {
+                    textBuilder.append(formatAttachmentMarkdown(
+                            attachmentTypeFromContentType(map.get("content_type"), message, pointer), url));
+                } else if (fileId instanceof String fid && !fid.isBlank()
+                        && hasAttachmentMetadata(message, fid)) {
                     if (!textBuilder.isEmpty()) {
                         textBuilder.append("\n");
                     }
                     final String url = formatAssetUrl(fid);
-                    textBuilder.append("![图片](").append(url).append(")");
+                    textBuilder.append(formatAttachmentMarkdown(
+                            attachmentTypeFromMessageMetadata(message, fid), url));
                 }
             }
         }
@@ -368,6 +371,7 @@ public class ChatExportParser {
                 if (!(id instanceof String fileId) || fileId.isBlank()) {
                     continue;
                 }
+                final String attachmentType = attachmentTypeFromMetadata(attachment);
                 if (textBuilder != null && textBuilder.indexOf(fileId) >= 0) {
                     continue;
                 }
@@ -375,12 +379,68 @@ public class ChatExportParser {
                     textBuilder.append("\n");
                 }
                 if (textBuilder == null) {
-                    return "![图片](" + formatAssetUrl(fileId) + ")";
+                    return formatAttachmentMarkdown(attachmentType, formatAssetUrl(fileId));
                 }
-                textBuilder.append("![图片](").append(formatAssetUrl(fileId)).append(")");
+                textBuilder.append(formatAttachmentMarkdown(attachmentType, formatAssetUrl(fileId)));
             }
         }
         return textBuilder == null || textBuilder.isEmpty() ? null : textBuilder.toString();
+    }
+
+    private boolean hasAttachmentMetadata(final RawMessageDto message, final String rawId) {
+        if (message == null || message.getMetadata() == null
+                || !(message.getMetadata().get("attachments") instanceof List<?> items)) {
+            return true;
+        }
+        return items.stream().filter(Map.class::isInstance).map(item -> (Map<?, ?>) item)
+                .anyMatch(item -> rawId.equals(item.get("id")));
+    }
+
+    private String attachmentTypeFromContentType(final Object contentType,
+                                                  final RawMessageDto message,
+                                                  final String rawId) {
+        if (contentType instanceof String type && !type.isBlank()) {
+            final String lower = type.toLowerCase();
+            if (lower.contains("image")) {
+                return "图片";
+            }
+            if (lower.contains("audio")) {
+                return "音频";
+            }
+            if (lower.contains("video")) {
+                return "视频";
+            }
+        }
+        return attachmentTypeFromMessageMetadata(message, rawId);
+    }
+
+    private String attachmentTypeFromMessageMetadata(final RawMessageDto message, final String rawId) {
+        if (message != null && message.getMetadata() != null
+                && message.getMetadata().get("attachments") instanceof List<?> items) {
+            for (final Object item : items) {
+                if (item instanceof Map<?, ?> attachment && rawId.equals(attachment.get("id"))) {
+                    return attachmentTypeFromMetadata(attachment);
+                }
+            }
+        }
+        return "其他附件";
+    }
+
+    private String attachmentTypeFromMetadata(final Map<?, ?> attachment) {
+        final Object mimeType = attachment.get("mime_type");
+        if (mimeType instanceof String mime && !mime.isBlank()) {
+            final String lower = mime.toLowerCase();
+            if (lower.startsWith("image/")) return "图片";
+            if (lower.startsWith("audio/")) return "音频";
+            if (lower.startsWith("video/")) return "视频";
+            if (lower.startsWith("text/") || lower.contains("pdf") || lower.contains("word")
+                    || lower.contains("excel") || lower.contains("sheet")) return "文档";
+        }
+        return "其他附件";
+    }
+
+    private String formatAttachmentMarkdown(final String type, final String url) {
+        return "图片".equals(type) ? "![图片](" + url + ")" : "[" + type + "](" + url + ")";
     }
 
     /**
